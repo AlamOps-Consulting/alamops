@@ -175,7 +175,7 @@ export const dict = {
       values: {
         email: "support@alamops.com",
         phone: "+34 61 40 20 961",
-        office: "Madrid, España",
+        office: "Zaragoza, España",
       },
       urgentTitle: "Need help urgently?",
       urgentText: "Our on-call rotation handles critical incidents 24/7.",
@@ -385,7 +385,7 @@ export const dict = {
       values: {
         email: "support@alamops.com",
         phone: "+34 61 40 20 961",
-        office: "Madrid, España",
+        office: "Zaragoza, España",
       },
       urgentTitle: "¿Necesitas ayuda urgente?",
       urgentText:
