@@ -68,10 +68,10 @@ export default function NewsPageClient({ initialArticles }: { initialArticles: N
 		<div className="min-h-screen bg-background">
 			<div className="bg-muted/30 py-20 lg:py-32">
 				<div className="container mx-auto px-4">
-					<Link href="/#news">
+					<Link href="/">
 						<Button variant="ghost" size="sm" className="group">
 							<ArrowLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" />
-							Back to News
+							Back home
 						</Button>
 					</Link>
 					<div className="text-center max-w-4xl mx-auto">

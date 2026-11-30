@@ -4,33 +4,19 @@ import { useLocale } from "./locale-provider";
 import type { Locale } from "@/lib/i18n";
 
 export function LanguageSwitcher() {
-  const { locale, setLocale } = useLocale();
-  const options: Locale[] = ["en", "es"];
+  const { locale, setLocale, t } = useLocale();
+  const options: Locale[] = ["es", "en"];
 
   return (
-    <div
-      role="group"
-      aria-label="Language"
-      className="inline-flex items-center border border-[#1a1a17]/20 overflow-hidden"
-    >
-      {options.map((l, i) => {
-        const active = l === locale;
-        return (
-          <button
-            key={l}
-            type="button"
-            onClick={() => setLocale(l)}
-            aria-pressed={active}
-            className={`mono text-[10px] tracking-[0.3em] uppercase px-2.5 py-2.5 transition-colors ${
-              active
-                ? "bg-[#1a1a17] text-[#faf8f3]"
-                : "text-[#1a1a17]/60 hover:text-[#1a1a17]"
-            } ${i > 0 ? "border-l border-[#1a1a17]/20" : ""}`}
-          >
-            {l.toUpperCase()}
+    <div role="group" aria-label={t.site.a11y.language} className="lang">
+      {options.map((option, index) => (
+        <span key={option}>
+          {index > 0 && <span aria-hidden="true"> / </span>}
+          <button type="button" onClick={() => setLocale(option)} aria-pressed={locale === option}>
+            {option.toUpperCase()}
           </button>
-        );
-      })}
+        </span>
+      ))}
     </div>
   );
 }

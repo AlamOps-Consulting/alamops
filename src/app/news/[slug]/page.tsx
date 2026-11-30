@@ -7,11 +7,11 @@ import { notFound } from "next/navigation";
 import type { NewsItem } from "@/types/news.type";
 
 interface PageProps {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export default async function NewsDetailPage({ params }: PageProps) {
-  const slug = params.slug;
+  const { slug } = await params;
   const article = await loadArticle(slug);
   if (!article) return notFound();
 
@@ -53,7 +53,7 @@ function renderArticle(article: NewsItem, formatted: string) {
       <header className="sticky top-0 z-40 bg-[#faf8f3]/90 backdrop-blur-sm border-b border-[#1a1a17]/10">
         <div className="max-w-[1200px] mx-auto px-6 md:px-12 h-14 flex items-center justify-between">
           <Link
-            href="/#news"
+            href="/news"
             className="mono text-[10px] tracking-[0.3em] uppercase text-[#1a1a17]/70 hover:text-[#5a6a3a] transition-colors inline-flex items-center gap-2"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to news
@@ -147,7 +147,7 @@ function renderArticle(article: NewsItem, formatted: string) {
             &mdash; strategy, security, automation and FinOps.
           </p>
           <Link
-            href="/#contact"
+            href="/contact"
             className="mono text-[11px] tracking-[0.3em] uppercase bg-[#1a1a17] text-[#faf8f3] px-6 py-4 hover:bg-[#5a6a3a] transition-colors inline-flex items-center gap-2"
           >
             Talk to an expert <ArrowRight className="w-3.5 h-3.5" />
@@ -157,7 +157,7 @@ function renderArticle(article: NewsItem, formatted: string) {
         {/* Prev / back nav */}
         <div className="mt-14 flex justify-between items-center mono text-[10px] tracking-[0.3em] uppercase text-[#1a1a17]/45">
           <Link
-            href="/#news"
+            href="/news"
             className="hover:text-[#5a6a3a] transition-colors inline-flex items-center gap-2"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> All news

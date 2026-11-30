@@ -1,3 +1,4 @@
+import { NewsletterSection } from "@/components/newsletter-section";
 import { API_URL } from "@/lib/utils";
 import NewsPageClient from "@/components/news-page-client";
 import {
@@ -9,7 +10,7 @@ export default async function NewsPage() {
 	if (!API_URL) {
 		// Sin API_URL usamos fallback
 		const initial = normalizeArticles(FALLBACK_RAW);
-		return <NewsPageClient initialArticles={initial} />;
+		return <><NewsPageClient initialArticles={initial} /><NewsletterSection /></>;
 	}
 
 	try {
@@ -19,7 +20,7 @@ export default async function NewsPage() {
 
 		if (!res.ok) {
 			const initial = normalizeArticles(FALLBACK_RAW);
-			return <NewsPageClient initialArticles={initial} />;
+			return <><NewsPageClient initialArticles={initial} /><NewsletterSection /></>;
 		}
 
 		const payload = await res.json();
@@ -27,9 +28,9 @@ export default async function NewsPage() {
 		const rawArray = Array.isArray(rawItems) ? rawItems : [rawItems];
 		const initial = normalizeArticles(rawArray);
 
-		return <NewsPageClient initialArticles={initial} />;
+		return <><NewsPageClient initialArticles={initial} /><NewsletterSection /></>;
 	} catch {
 		const initial = normalizeArticles(FALLBACK_RAW);
-		return <NewsPageClient initialArticles={initial} />;
+		return <><NewsPageClient initialArticles={initial} /><NewsletterSection /></>;
 	}
 }

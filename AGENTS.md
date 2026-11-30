@@ -21,17 +21,20 @@
 | **Stack** | **Next.js 15 (App Router)** + TypeScript |
 | **Compose** | **Not there.** Deployed separately, as a plain Node container |
 | **Backend** | `process.env.NEXT_PUBLIC_API_URL` — **but `alamops-landing-cms` does not serve all of it**, see §1 |
-| **Tests** | **None.** No Jest/Vitest/Playwright, no `test` script, no `__tests__` or `*.test.*` |
-| **Lint** | `npm run lint` (eslint flat config) — but **it does not block the build**, see §2 |
+| **Tests** | **Vitest** (node environment), colocated `*.test.ts`; `pnpm test` |
+| **Lint** | `pnpm lint` (eslint flat config) |
 | **Paired CMS** | `alamops-landing-cms` (Flask, port 5030) |
 
 ---
 
 ## 1. What it contains
 
-- **A single-page marketing home** (`src/app/page.tsx`) composed of
-  `src/components/*-section.tsx`: `Navbar`, `HeroSection`, `ServicesSection`, `ProductSection`,
-  `NewsSection`, `NewsletterSection`, `ContactSection`, `Footer`.
+- **Consultancy home** (`src/app/page.tsx`) composed of `src/components/site/`: hero, intro,
+  manifesto, voices (cases), disciplines (services), IaC Design and contact CTA.
+  `SiteShell` owns the new Navbar/Footer, local font variables and reveal lifecycle.
+  Services, cases and about navigation link to home anchors; dedicated pages are future work.
+- **Contact** — `/contact` uses the existing EmailJS form in `contact-section.tsx`.
+- **Newsletter** — the unchanged sign-up component appears below the `/news` list.
 - **News/blog** — `src/app/news/page.tsx` and `news/[slug]/page.tsx`.
 - **Newsletter sign-up with double opt-in** — `newsletter/confirm/`, `unsubscribe/`.
 - **Static legal pages** — `privacy/`, `terms/`, on top of `src/components/legal-layout.tsx`.
@@ -63,17 +66,19 @@ backend outside the workspace** hosted at the same `NEXT_PUBLIC_API_URL` host, o
 ## 2. Commands
 
 ```bash
-npm run dev      # next dev --turbopack
-npm run build    # next build --turbopack
-npm start        # next start (serves the production build)
-npm run lint     # eslint (flat config in eslint.config.mjs)
+pnpm dev         # next dev --turbopack
+pnpm build       # next build --turbopack
+pnpm start       # next start (serves the production build)
+pnpm lint        # eslint (flat config in eslint.config.mjs)
+pnpm typecheck   # tsc --noEmit
+pnpm test        # vitest run (node environment)
 ```
 
-> ⚠️ **`next.config.ts` sets `eslint.ignoreDuringBuilds: true`**, so **lint errors do NOT fail
-> `next build`**. If you want the signal, run `npm run lint` by hand.
+Run `pnpm lint` and `pnpm typecheck` explicitly as well as the production build.
 
-**Tests: none.** There is no configured runner and no test files anywhere in the repo.
-**Treat this project as untested; don't invent a test command.**
+Vitest covers health, utilities, bundled news normalization, locale key/array parity and
+scroll-pin math. Keep tests colocated and named in English. Do not submit the contact or
+newsletter forms during verification: both send real email.
 
 ---
 
@@ -96,7 +101,7 @@ Every module reads `process.env.NEXT_PUBLIC_API_URL` (exported as `API_URL` from
 
 | Path | How it fails |
 |---|---|
-| **Public server components** (`NewsSection`, `news/page.tsx`, `status/page.tsx`) | They call `fetch` directly with `next: { revalidate: N }` for ISR-style caching and **fail soft**: `news-section.tsx` falls back to `src/components/data/news-fallback.tsx` if the fetch fails or the API isn't configured, and `status-api.ts`'s functions return `null`/`[]` instead of throwing |
+| **Public server components** (`news/page.tsx`, `status/page.tsx`) | They call `fetch` directly with `next: { revalidate: N }` for ISR-style caching and **fail soft**: `news/page.tsx` falls back to `src/components/data/news-fallback.tsx` if the fetch fails or the API isn't configured, and `status-api.ts`'s functions return `null`/`[]` instead of throwing |
 | **Authenticated admin calls** (`admin-api.ts`, and `status-api.ts`'s `adminFetch`/`adminUpdateGroupStatus` helpers) | They read the `admin_token` cookie on the client, attach it as `Bearer`, and **throw on a non-2xx** so the caller can show a toast |
 
 ### Admin panel auth
@@ -151,10 +156,18 @@ which also re-syncs from the `lang` cookie on mount and exposes `useLocale()`
 `button.tsx`, `card.tsx`, `input.tsx`, `label.tsx`, `sonner.tsx` (Toaster), `textarea.tsx`.
 Built on `@radix-ui/react-slot`/`@radix-ui/react-label` + `class-variance-authority` + `cn()`.
 
-> ⚠️ **The section components** (hero, navbar, news grid, contact form, chat widget…) **live
-> flat in `src/components/`, not under `ui/`, and are mostly hand-styled** (inline Tailwind +
-> `<style jsx global>` blocks for custom fonts and animations) **instead of composing the `ui/`
-> primitives**. Don't assume a change in `ui/` propagates to the page.
+The new home sections and their typed canvas/pin engines live in `src/components/site/`.
+`src/app/site.css` ports the approved mockup and scopes every style under `.site` using
+native CSS nesting; it is imported only by `SiteShell`. Keep its tokens scoped, especially
+`--accent` and `--muted`, so legal/news/admin styles retain their shadcn tokens.
+`site-fonts.ts` loads Outfit, Newsreader and JetBrains Mono from `src/app/fonts/`;
+`public/site/` holds the approved video and logo masks. The root layout already owns
+`<main>`: page roots use `<div className="site">`, never a second main.
+
+Navbar, Footer, contact, newsletter, retained team component and chat live flat in
+`src/components/`. Newsletter and the older routes retain their `.landing` styles.
+The approved reference is `../.claude/landing-mockup/` (read only); copy assets into this
+repository, never import files from that directory.
 
 **Specs and plans are local artifacts.** Nothing under `docs/superpowers/specs/` or
 `docs/superpowers/plans/` is staged or committed.
