@@ -5,7 +5,6 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { LocaleProvider } from "@/components/locale-provider";
-import { ChatWidgetMount } from "@/components/chat-widget-mount";
 import { SPANISH_COUNTRIES, type Locale } from "@/lib/i18n";
 
 const SITE_URL = "https://alamops.com";
@@ -51,13 +50,6 @@ export const metadata: Metadata = {
   authors: [{ name: SITE_NAME, url: SITE_URL }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
-  alternates: {
-    canonical: "/",
-    languages: {
-      "en-US": "/",
-      "es-ES": "/",
-    },
-  },
   openGraph: {
     title: `AlamOps — ${SITE_TAGLINE}`,
     description: SITE_DESCRIPTION,
@@ -288,7 +280,6 @@ export default async function RootLayout({
       <body>
         <LocaleProvider initialLocale={initialLocale}>
           <main>{children}</main>
-          <ChatWidgetMount />
           <Toaster />
         </LocaleProvider>
       </body>

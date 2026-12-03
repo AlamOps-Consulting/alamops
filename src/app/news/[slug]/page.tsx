@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { NewsItem } from "@/types/news.type";
+import { sanitizeArticleHtml } from "@/lib/sanitize-article-html";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -131,7 +132,7 @@ function renderArticle(article: NewsItem, formatted: string) {
         {/* Body */}
         <div
           className="news-prose mt-16 max-w-3xl mx-auto"
-          dangerouslySetInnerHTML={{ __html: article.content }}
+          dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(article.content) }}
         />
 
         {/* Footer CTA */}

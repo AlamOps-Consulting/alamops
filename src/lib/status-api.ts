@@ -98,22 +98,18 @@ export async function fetchIncidents(opts?: { onlyActive?: boolean; limit?: numb
   }
 }
 
-// ── Admin (client, uses admin_token cookie) ─────────────────────────────
-
-function getAdminToken(): string {
-  if (typeof document === "undefined") return "";
-  const m = document.cookie.match(/(?:^|;\s*)admin_token=([^;]*)/);
-  return m ? decodeURIComponent(m[1]) : "";
-}
+// ── Admin ───────────────────────────────────────────────────────────────
 
 async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = getAdminToken();
   const headers: HeadersInit = {
     "Content-Type": "application/json",
     ...(init.headers ?? {}),
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
-  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  const res = await fetch(`/api/admin${path}`, {
+    ...init,
+    headers,
+    credentials: "same-origin",
+  });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.message || body.error || `Request failed: ${res.status}`);
