@@ -76,6 +76,12 @@ export const dict = {
       },
       "send": "Send message",
       "sending": "Sending…",
+      "protection": {
+        "prompt": "Verify that you are human",
+        "required": "Complete the security check before sending.",
+        "unavailable": "The contact form is temporarily unavailable. Email support@alamops.com instead.",
+        "rateLimit": "Too many attempts. Please wait before trying again."
+      },
       "info": "Contact information",
       "labels": {
         "email": "Email",
@@ -428,6 +434,12 @@ export const dict = {
       },
       "send": "Enviar mensaje",
       "sending": "Enviando…",
+      "protection": {
+        "prompt": "Verifica que eres una persona",
+        "required": "Completa la verificación de seguridad antes de enviar.",
+        "unavailable": "El formulario está temporalmente fuera de servicio. Escribe a support@alamops.com.",
+        "rateLimit": "Demasiados intentos. Espera antes de volver a probar."
+      },
       "info": "Información de contacto",
       "labels": {
         "email": "Correo",

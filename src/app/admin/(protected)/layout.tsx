@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { logout } from "@/lib/admin-api";
 
 const navItems = [
   { label: "News", href: "/admin/news" },
@@ -14,9 +15,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
 
-  function handleLogout() {
-    document.cookie = "admin_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-    router.push("/admin/login");
+  async function handleLogout() {
+    await logout();
+    router.replace("/admin/login");
+    router.refresh();
   }
 
   return (

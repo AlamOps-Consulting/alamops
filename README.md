@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AlamOps marketing site
 
-## Getting Started.
+Public consultancy website built with Next.js 15 and the App Router.
 
-First, run the development server:
+## Local development
+
+Requirements: Node.js 20 or newer and pnpm 10.17.1.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+cp .env.example .env.local
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Before opening a pull request, run:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Do not submit the contact or newsletter forms during verification. They send real email.
 
-## Learn More
+## Runtime configuration
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | Scope | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | Build time, public | Public CMS base URL |
+| `API_URL` | Runtime, server-only | CMS base URL for the admin proxy |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Build time, public | Cloudflare Turnstile widget site key |
+| `TURNSTILE_SECRET_KEY` | Runtime, secret | Server-side Turnstile verification |
+| `EMAILJS_SERVICE_ID` | Runtime, server-only | EmailJS service |
+| `EMAILJS_TEMPLATE_ID` | Runtime, server-only | EmailJS contact template |
+| `EMAILJS_PUBLIC_KEY` | Runtime, server-only | EmailJS public key |
+| `EMAILJS_PRIVATE_KEY` | Runtime, secret, optional | EmailJS private key when enabled |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The contact form fails closed when Turnstile is not configured. Add `TURNSTILE_SITE_KEY` to the GitHub Actions repository secrets so the public key reaches the Docker build, then configure `TURNSTILE_SECRET_KEY` in the production workload.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The public chat widget is intentionally not mounted. Its backend endpoint must use shared rate limiting, bot verification and an ingress-only credential before the widget is enabled again.
 
-## Deploy on Vercel
+## Security behavior
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Unknown URLs return a real `404` with `noindex` metadata.
+- `/robots.txt` allows public content and excludes admin and API routes.
+- `/sitemap.xml` contains the public static routes and published news articles.
+- CMS article HTML is sanitized before rendering.
+- Admin API calls pass through a same-origin proxy; the bearer token is stored in an `HttpOnly`, `SameSite=Strict` cookie.
+- Contact submissions are validated server-side, protected by Turnstile, a honeypot and a local rate limit.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The local rate limit is a defense-in-depth layer. Production ingress or a shared store must enforce the authoritative distributed limit.

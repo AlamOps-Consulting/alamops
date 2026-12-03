@@ -271,8 +271,11 @@ h1,h2,h3,h4{font-size:inherit;font-weight:inherit}
 .contact-form input,.contact-form textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--cream);font:400 16px/1.5 var(--display);color:var(--ink)}
 .contact-form input:focus,.contact-form textarea:focus{outline:2px solid var(--accent);outline-offset:2px}
 .contact-form textarea{resize:vertical}
+.contact-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+.contact-verification{display:flex;align-items:center;min-height:70px;margin:4px 0 16px}
+.contact-security-note{margin:4px 0 16px;padding:12px 14px;border:1px solid #8a2a2a;color:#731f1f;background:#8a2a2a0a;font-size:14px;line-height:1.5}
 .contact-form .btn{width:100%;justify-content:center;cursor:pointer;border:0}
-.contact-form .btn:disabled{opacity:.6;cursor:wait}
+.contact-form .btn:disabled{opacity:.6;cursor:not-allowed}
 .contact-info{display:flex;flex-direction:column;gap:24px}
 .contact-info-row{display:flex;gap:16px;align-items:flex-start}
 .contact-info-icon{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:10px;background:var(--sand);color:var(--accent)}

@@ -17,9 +17,7 @@ export default function AdminLoginPage() {
     const password = fd.get("password") as string;
 
     try {
-      const { token } = await login(username, password);
-      const expires = new Date(Date.now() + 8 * 60 * 60 * 1000).toUTCString();
-      document.cookie = `admin_token=${encodeURIComponent(token)}; expires=${expires}; path=/; SameSite=Strict`;
+      await login(username, password);
       router.push("/admin/news");
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Login failed");
