@@ -6,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { NewsItem } from "@/types/news.type";
 import { sanitizeArticleHtml } from "@/lib/sanitize-article-html";
+import { publicApiSignal } from "@/lib/api-request";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -33,7 +34,7 @@ async function loadArticle(slug: string): Promise<NewsItem | null> {
   try {
     const res = await fetch(
       `${API_URL}/news/slug/${encodeURIComponent(slug)}`,
-      { next: { revalidate: 60 } }
+      { next: { revalidate: 60 }, signal: publicApiSignal() }
     );
     if (!res.ok) return fallback();
     const payload = await res.json();

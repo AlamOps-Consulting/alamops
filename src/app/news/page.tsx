@@ -1,6 +1,7 @@
 import { NewsletterSection } from "@/components/newsletter-section";
 import { API_URL } from "@/lib/utils";
 import NewsPageClient from "@/components/news-page-client";
+import { publicApiSignal } from "@/lib/api-request";
 import {
 	FALLBACK_RAW,
 	normalizeArticles,
@@ -16,6 +17,7 @@ export default async function NewsPage() {
 	try {
 		const res = await fetch(`${API_URL}/news?page=1&per_page=12`, {
 			next: { revalidate: 60 },
+			signal: publicApiSignal(),
 		});
 
 		if (!res.ok) {

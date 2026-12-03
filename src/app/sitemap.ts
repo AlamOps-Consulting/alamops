@@ -1,6 +1,7 @@
 import { FALLBACK_RAW, normalizeArticles } from "@/components/data/news-fallback";
 import type { MetadataRoute } from "next";
 import type { RawArticle } from "@/components/data/news-fallback";
+import { publicApiSignal } from "@/lib/api-request";
 
 const SITE_URL = "https://alamops.com";
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -20,6 +21,7 @@ async function loadArticles(): Promise<RawArticle[]> {
   try {
     const response = await fetch(`${API_URL}/news?page=1&per_page=100`, {
       next: { revalidate: 3600 },
+      signal: publicApiSignal(),
     });
     if (!response.ok) return FALLBACK_RAW;
     const payload = await response.json();

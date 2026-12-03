@@ -1,4 +1,5 @@
 import { API_URL } from "@/lib/utils";
+import { publicApiSignal } from "@/lib/api-request";
 
 export type GroupStatus =
   | "operational"
@@ -72,6 +73,7 @@ export async function fetchStatus(opts?: { revalidate?: number }): Promise<Statu
   try {
     const res = await fetch(`${API_URL}/status`, {
       next: { revalidate: opts?.revalidate ?? 60 },
+      signal: publicApiSignal(),
     });
     if (!res.ok) return null;
     const json = await res.json();
@@ -89,6 +91,7 @@ export async function fetchIncidents(opts?: { onlyActive?: boolean; limit?: numb
   try {
     const res = await fetch(`${API_URL}/status/incidents?${params.toString()}`, {
       next: { revalidate: opts?.revalidate ?? 60 },
+      signal: publicApiSignal(),
     });
     if (!res.ok) return [];
     const json = await res.json();
