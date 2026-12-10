@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { ArrowLeft, Mail, Scale } from "lucide-react";
 import { LegalPage, LegalSection } from "@/components/legal-layout";
+import type { Metadata } from "next";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Terms of Service",
   description:
     "AlamOps terms of service — the rules that govern access and use of our platform, services and applications.",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsOfServicePage() {

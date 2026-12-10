@@ -2,10 +2,18 @@ import { NewsletterSection } from "@/components/newsletter-section";
 import { API_URL } from "@/lib/utils";
 import NewsPageClient from "@/components/news-page-client";
 import { publicApiSignal } from "@/lib/api-request";
+import type { Metadata } from "next";
 import {
 	FALLBACK_RAW,
 	normalizeArticles,
 } from "@/components/data/news-fallback";
+
+export const metadata: Metadata = {
+	title: "Cloud and DevOps news",
+	description:
+		"AlamOps articles about DevOps, cloud security, infrastructure automation, FinOps and multi-cloud operations.",
+	alternates: { canonical: "/news" },
+};
 
 export default async function NewsPage() {
 	if (!API_URL) {
