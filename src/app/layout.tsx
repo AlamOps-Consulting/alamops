@@ -7,7 +7,7 @@ import "./globals.css";
 import { LocaleProvider } from "@/components/locale-provider";
 import { SPANISH_COUNTRIES, type Locale } from "@/lib/i18n";
 
-const SITE_URL = "https://alamops.com";
+const SITE_URL = "https://www.alamops.com";
 const SITE_NAME = "AlamOps";
 const SITE_TAGLINE =
   "DevOps & Multi-cloud Consulting — AWS, Azure, GCP";
@@ -222,11 +222,6 @@ const websiteJsonLd = {
   "@type": "WebSite",
   name: SITE_NAME,
   url: SITE_URL,
-  potentialAction: {
-    "@type": "SearchAction",
-    target: `${SITE_URL}/news?q={search_term_string}`,
-    "query-input": "required name=search_term_string",
-  },
 };
 
 async function detectLocaleFromHeaders(): Promise<Locale> {

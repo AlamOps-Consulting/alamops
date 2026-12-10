@@ -1,21 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parseContactMessage } from "@/lib/contact-message";
 import { takeRateLimit } from "@/lib/rate-limit";
+import { clientIpFromHeaders } from "@/lib/request-security";
 
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const EMAILJS_SEND_URL = "https://api.emailjs.com/api/v1.0/email/send";
 const RATE_LIMIT_WINDOW = 15 * 60 * 1000;
+const CONTACT_BODY_LIMIT_BYTES = 16 * 1024;
 
 export const runtime = "nodejs";
-
-function clientIp(request: NextRequest): string {
-  return (
-    request.headers.get("cf-connecting-ip") ??
-    request.headers.get("x-real-ip") ??
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    "unknown"
-  );
-}
 
 async function verifyTurnstile(token: string, ip: string): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY;
@@ -42,7 +35,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Cross-site request rejected" }, { status: 403 });
   }
 
-  const ip = clientIp(request);
+  const ip = clientIpFromHeaders(request.headers);
   const rate = takeRateLimit(`contact:${ip}`, 5, RATE_LIMIT_WINDOW);
   if (!rate.allowed) {
     return NextResponse.json(
@@ -51,7 +44,24 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const payload = parseContactMessage(await request.json().catch(() => null));
+  const declaredLength = Number(request.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declaredLength) && declaredLength > CONTACT_BODY_LIMIT_BYTES) {
+    return NextResponse.json({ error: "Request body too large" }, { status: 413 });
+  }
+
+  const body = await request.text();
+  if (new TextEncoder().encode(body).byteLength > CONTACT_BODY_LIMIT_BYTES) {
+    return NextResponse.json({ error: "Request body too large" }, { status: 413 });
+  }
+
+  let decoded: unknown = null;
+  try {
+    decoded = JSON.parse(body);
+  } catch {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+
+  const payload = parseContactMessage(decoded);
   if (!payload) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   if (payload.website) return NextResponse.json({ ok: true }, { status: 202 });
 

@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { takeRateLimit } from "@/lib/rate-limit";
+import { clientIpFromHeaders } from "@/lib/request-security";
 
 const API_URL = (process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
 const TOKEN_COOKIE = "admin_token";
 const TOKEN_TTL_SECONDS = 8 * 60 * 60;
+const LOGIN_RATE_LIMIT = 5;
+const LOGIN_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_BODY_LIMIT_BYTES = 16 * 1024;
 
 export const dynamic = "force-dynamic";
 
@@ -25,25 +30,53 @@ function isCrossSiteMutation(request: NextRequest): boolean {
   return site === "cross-site";
 }
 
+function noStoreJson(body: object, init?: ResponseInit): NextResponse {
+  const response = NextResponse.json(body, init);
+  response.headers.set("Cache-Control", "no-store");
+  return response;
+}
+
 async function login(request: NextRequest): Promise<NextResponse> {
-  if (!API_URL) return NextResponse.json({ error: "API is not configured" }, { status: 503 });
+  if (!API_URL) return noStoreJson({ error: "API is not configured" }, { status: 503 });
+
+  const rate = takeRateLimit(
+    `admin-login:${clientIpFromHeaders(request.headers)}`,
+    LOGIN_RATE_LIMIT,
+    LOGIN_RATE_LIMIT_WINDOW_MS
+  );
+  if (!rate.allowed) {
+    return noStoreJson(
+      { error: "Too many login attempts" },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfter) } }
+    );
+  }
+
+  const declaredLength = Number(request.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declaredLength) && declaredLength > LOGIN_BODY_LIMIT_BYTES) {
+    return noStoreJson({ error: "Request body too large" }, { status: 413 });
+  }
+
+  const body = await request.text();
+  if (new TextEncoder().encode(body).byteLength > LOGIN_BODY_LIMIT_BYTES) {
+    return noStoreJson({ error: "Request body too large" }, { status: 413 });
+  }
 
   const upstream = await fetch(`${API_URL}/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: await request.text(),
+    body,
     cache: "no-store",
   });
   const payload = await upstream.json().catch(() => ({}));
 
   if (!upstream.ok || typeof payload.token !== "string") {
-    return NextResponse.json(
+    return noStoreJson(
       { error: payload.error ?? "Login failed" },
       { status: upstream.status || 502 }
     );
   }
 
-  const response = NextResponse.json({ username: payload.username ?? "" });
+  const response = noStoreJson({ username: payload.username ?? "" });
   response.cookies.set(TOKEN_COOKIE, payload.token, cookieOptions());
   return response;
 }

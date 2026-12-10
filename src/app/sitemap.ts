@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 import type { RawArticle } from "@/components/data/news-fallback";
 import { publicApiSignal } from "@/lib/api-request";
 
-const SITE_URL = "https://alamops.com";
+const SITE_URL = "https://www.alamops.com";
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 const staticPages: MetadataRoute.Sitemap = [
