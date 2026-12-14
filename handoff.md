@@ -1,0 +1,109 @@
+# Handoff: protección AWS WAF de www.alamops.com
+
+## 1. Objetivo
+
+Eliminar la dependencia de Cloudflare Turnstile y proteger el formulario y las rutas abusadas
+con la infraestructura que ya sirve producción:
+
+```text
+Internet -> AWS WAF regional asociado al ALB -> Ingress de kube_prod -> Service -> pod Next.js
+```
+
+No se ha añadido CloudFront ni se necesita para esta solución.
+
+## 2. Estado al 14 de diciembre de 2026
+
+- Sitio: `alamops-maintenance`, rama local `ross`, HEAD `a54c648`.
+- Terraform: `k8s-aws`, rama `master`.
+- Manifiestos: `kube_prod`, rama `master`; no fue necesario modificarlos.
+- El Ingress de `kube_prod/07-applications/alamops-web/ingress.yml` ya adjunta el Web ACL mediante
+  `alb.ingress.kubernetes.io/wafv2-acl-arn`.
+- AWS confirma que `alamops-web-prod` está asociado a los ALB `alamops-web-prod` y
+  `alamops-back-prod`.
+- El cambio de WAF se aplicó en producción mediante un plan dirigido y revisado:
+  `0 added, 1 changed, 0 destroyed`.
+- Las modificaciones de código de `alamops-maintenance` y `k8s-aws` siguen locales y sin commit.
+  Deben versionarse para evitar que el siguiente despliegue o apply revierta el estado.
+
+## 3. Protección activa en AWS
+
+`k8s-aws/waf_alamops.tf` ahora contiene:
+
+- `ChallengeContactForm`: challenge silencioso de AWS WAF para `/contact` y `/api/contact`, solo
+  cuando el host es `www.alamops.com`. La inmunidad del token dura una hora.
+- `RateLimitSensitiveEndpoints`: 10 peticiones por IP cada 10 minutos para `/api/contact` y
+  `/api/admin/auth/login`; antes eran 30 cada 5 minutos.
+- `GlobalRateLimit`: 2000 peticiones por IP cada 5 minutos.
+- Bloqueo temprano de `/casinoet*` y `/virtuals*`, host inválido, IPs con mala reputación e
+  inputs maliciosos conocidos.
+- Reglas Common y SQLi todavía en `Count`, logs en CloudWatch durante 30 días y redacción de
+  cookies y `Authorization`.
+
+El mismo ACL protege frontend y backend. Por eso el challenge del formulario incluye el host
+exacto `www.alamops.com` y no afecta a `back.alamops.com`.
+
+Verificación realizada después del apply:
+
+- `GET https://www.alamops.com/contact` sin token devuelve `202` y
+  `x-amzn-waf-action: challenge`, con el interstitial HTML de AWS.
+- Un `POST https://www.alamops.com/api/contact` directo y sin token devuelve `202` y
+  `x-amzn-waf-action: challenge`, sin llegar a Next.js ni a EmailJS.
+- El Web ACL permanece asociado a ambos ALB.
+
+AWS factura las evaluaciones de Challenge además de las peticiones normales de WAF. Vigilar la
+métrica `ChallengeContactForm` y ajustar la inmunidad si el coste o la frecuencia lo requieren.
+
+## 4. Cambios del sitio pendientes de desplegar
+
+La rama `ross` ya elimina Turnstile de extremo a extremo:
+
+- Eliminado `src/components/turnstile-field.tsx`.
+- El formulario ya no pide ni envía `turnstileToken`.
+- `/api/contact` ya no llama a `challenges.cloudflare.com`.
+- Eliminadas las variables `NEXT_PUBLIC_TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY` de
+  `.env.example`, Dockerfile, workflow y README.
+- La CSP ya no permite scripts, frames o conexiones de Cloudflare.
+- El cliente solo muestra éxito si `/api/contact` devuelve JSON con `{"ok": true}`. Esto evita
+  tratar el `202` de un challenge de AWS como si EmailJS hubiera aceptado el mensaje.
+- Se mantienen validación de servidor, límite de 16 KiB, rechazo cross-site, honeypot y rate
+  limit local como defensa en profundidad.
+
+La arquitectura y el procedimiento operativo están documentados en
+`docs/security/aws-edge-protection.md`.
+
+## 5. Validaciones completadas
+
+En `alamops-maintenance`:
+
+- ESLint: correcto.
+- TypeScript (`tsc --noEmit`): correcto.
+- Vitest: 10 archivos, 40 tests correctos.
+- Build de producción Next.js 15 con Turbopack: correcto.
+- `git diff --check`: correcto.
+- No se enviaron formularios ni correos reales.
+
+En `k8s-aws`:
+
+- `terraform fmt -check waf_alamops.tf`: correcto.
+- `terraform validate`: correcto, con una advertencia preexistente por `data.aws_region.current.name`
+  deprecado dentro del módulo descargado `eks_blueprints_addons`.
+- Plan dirigido al Web ACL: actualización en sitio, sin altas ni destrucciones.
+- Apply: correcto.
+
+Los submódulos `modules/create_config`, `modules/eks_auth`, `modules/eks_blueprints_addons` y
+`modules/iam_support` ya aparecían modificados antes de este trabajo; no se tocaron.
+
+## 6. Siguientes pasos
+
+1. Revisar y versionar `k8s-aws/waf_alamops.tf` para que Terraform refleje el estado ya aplicado.
+2. Revisar y versionar los cambios de la rama `ross` de `alamops-maintenance`, fusionarlos por el
+   flujo habitual y esperar al workflow que publica la imagen y actualiza `kube_prod`.
+3. No crear secretos de Turnstile: ya no se usan. Si existen, eliminarlos después de confirmar el
+   despliegue de la nueva imagen.
+4. Tras desplegar el sitio, abrir `/contact` en una sesión de navegador limpia y comprobar que el
+   challenge silencioso termina y el formulario queda habilitado. No hacer un envío real durante
+   una prueba automática.
+5. Vigilar en CloudWatch `ChallengeContactForm`, `RateLimitSensitiveEndpoints`,
+   `BlockedRequests` y falsos positivos durante los primeros días.
+6. Cuando haya evidencia suficiente, decidir si las reglas Common y SQLi pasan de `Count` a
+   bloqueo; no hacerlo sin revisar antes las muestras.

@@ -3,32 +3,11 @@ import { parseContactMessage } from "@/lib/contact-message";
 import { takeRateLimit } from "@/lib/rate-limit";
 import { clientIpFromHeaders } from "@/lib/request-security";
 
-const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const EMAILJS_SEND_URL = "https://api.emailjs.com/api/v1.0/email/send";
 const RATE_LIMIT_WINDOW = 15 * 60 * 1000;
 const CONTACT_BODY_LIMIT_BYTES = 16 * 1024;
 
 export const runtime = "nodejs";
-
-async function verifyTurnstile(token: string, ip: string): Promise<boolean> {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
-  if (!secret) return false;
-
-  try {
-    const form = new URLSearchParams({ secret, response: token, remoteip: ip });
-    const response = await fetch(TURNSTILE_VERIFY_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: form,
-      cache: "no-store",
-    });
-    if (!response.ok) return false;
-    const result = (await response.json()) as { success?: boolean };
-    return result.success === true;
-  } catch {
-    return false;
-  }
-}
 
 export async function POST(request: NextRequest) {
   if (request.headers.get("sec-fetch-site") === "cross-site") {
@@ -64,10 +43,6 @@ export async function POST(request: NextRequest) {
   const payload = parseContactMessage(decoded);
   if (!payload) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   if (payload.website) return NextResponse.json({ ok: true }, { status: 202 });
-
-  if (!(await verifyTurnstile(payload.turnstileToken, ip))) {
-    return NextResponse.json({ error: "Verification failed" }, { status: 403 });
-  }
 
   const serviceId = process.env.EMAILJS_SERVICE_ID ?? "service_c0gabxh";
   const templateId = process.env.EMAILJS_TEMPLATE_ID ?? "template_xebilip";

@@ -29,14 +29,10 @@ Do not submit the contact or newsletter forms during verification. They send rea
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | Build time, public | Public CMS base URL |
 | `API_URL` | Runtime, server-only | CMS base URL for the admin proxy |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Build time, public | Cloudflare Turnstile widget site key |
-| `TURNSTILE_SECRET_KEY` | Runtime, secret | Server-side Turnstile verification |
 | `EMAILJS_SERVICE_ID` | Runtime, server-only | EmailJS service |
 | `EMAILJS_TEMPLATE_ID` | Runtime, server-only | EmailJS contact template |
 | `EMAILJS_PUBLIC_KEY` | Runtime, server-only | EmailJS public key |
 | `EMAILJS_PRIVATE_KEY` | Runtime, secret, optional | EmailJS private key when enabled |
-
-The contact form fails closed when Turnstile is not configured. Add `TURNSTILE_SITE_KEY` to the GitHub Actions repository secrets so the public key reaches the Docker build, then configure `TURNSTILE_SECRET_KEY` in the production workload.
 
 The public chat widget is intentionally not mounted. Its backend endpoint must use shared rate limiting, bot verification and an ingress-only credential before the widget is enabled again.
 
@@ -47,6 +43,7 @@ The public chat widget is intentionally not mounted. Its backend endpoint must u
 - `/sitemap.xml` contains the public static routes and published news articles.
 - CMS article HTML is sanitized before rendering.
 - Admin API calls pass through a same-origin proxy; the bearer token is stored in an `HttpOnly`, `SameSite=Strict` cookie.
-- Contact submissions are validated server-side, protected by Turnstile, a honeypot and a local rate limit.
+- Contact submissions are validated server-side and protected by a honeypot and a local rate limit.
+- In production, the regional AWS WAF attached to the Kubernetes ALB applies a silent browser challenge and a distributed rate limit to `/contact` and `/api/contact`.
 
-The local rate limit is a defense-in-depth layer. Production ingress or a shared store must enforce the authoritative distributed limit.
+The local rate limit is a defense-in-depth layer. The AWS WAF rule is the authoritative distributed limit in production; see `docs/security/aws-edge-protection.md` and the Terraform in `k8s-aws/waf_alamops.tf`.

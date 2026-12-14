@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React, { useState } from "react";
 import { Mail, Phone, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { useLocale } from "./locale-provider";
-import { TurnstileField } from "./turnstile-field";
 
 type FormState = {
   name: string;
@@ -25,11 +24,6 @@ export function ContactSection() {
   });
   const [sending, setSending] = useState(false);
   const [website, setWebsite] = useState("");
-  const [turnstileToken, setTurnstileToken] = useState("");
-  const [turnstileReset, setTurnstileReset] = useState(0);
-  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
-  const handleVerification = useCallback((token: string) => setTurnstileToken(token), []);
-
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
@@ -39,19 +33,17 @@ export function ContactSection() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!turnstileToken) {
-      toast.error(t.contact.protection.required);
-      return;
-    }
     setSending(true);
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, website, turnstileToken }),
+        body: JSON.stringify({ ...form, website }),
       });
       if (response.status === 429) throw new Error("rate_limit");
       if (!response.ok) throw new Error("delivery_failed");
+      const result = (await response.json()) as { ok?: boolean };
+      if (result.ok !== true) throw new Error("delivery_failed");
       toast.success(t.contact.toast.success, {
         description: t.contact.toast.successDesc,
       });
@@ -62,8 +54,6 @@ export function ContactSection() {
         ? t.contact.protection.rateLimit
         : t.contact.toast.fail);
     } finally {
-      setTurnstileToken("");
-      setTurnstileReset((value) => value + 1);
       setSending(false);
     }
   };
@@ -101,19 +91,7 @@ export function ContactSection() {
               <input id="website" name="website" tabIndex={-1} autoComplete="off"
                 value={website} onChange={(event) => setWebsite(event.target.value)} />
             </div>
-            {turnstileSiteKey ? (
-              <TurnstileField
-                siteKey={turnstileSiteKey}
-                resetKey={turnstileReset}
-                label={t.contact.protection.prompt}
-                onVerify={handleVerification}
-              />
-            ) : (
-              <p className="contact-security-note" role="alert">
-                {t.contact.protection.unavailable}
-              </p>
-            )}
-            <button type="submit" disabled={sending || !turnstileToken} className="btn btn-night">
+            <button type="submit" disabled={sending} className="btn btn-night">
               {sending ? t.contact.sending : t.contact.send}
             </button>
           </form>
