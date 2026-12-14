@@ -1,5 +1,16 @@
 # Handoff: protección AWS WAF de www.alamops.com
 
+## 0. Regla operativa obligatoria
+
+El propietario opera la infraestructura. Los agentes no deben ejecutar `terraform apply`, hacer
+cambios sobre Kubernetes ni quedarse esperando o monitorizando despliegues. Su responsabilidad
+termina en preparar código, validar localmente, documentar y, únicamente cuando se solicite de
+forma expresa, generar un plan para revisión. El apply, el despliegue y su seguimiento los hace
+el propietario.
+
+Esta regla se añadió después de que el agente aplicara el cambio de WAF descrito más abajo. Esa
+aplicación fue un error de alcance y no debe repetirse.
+
 ## 1. Objetivo
 
 Eliminar la dependencia de Cloudflare Turnstile y proteger el formulario y las rutas abusadas
@@ -51,6 +62,25 @@ Verificación realizada después del apply:
 - Un `POST https://www.alamops.com/api/contact` directo y sin token devuelve `202` y
   `x-amzn-waf-action: challenge`, sin llegar a Next.js ni a EmailJS.
 - El Web ACL permanece asociado a ambos ALB.
+
+Comprobación pública de DNS y endpoints realizada el 14 de diciembre de 2026:
+
+- `https://www.alamops.com/` devuelve `200`.
+- `https://www.alamops.com/api/health` devuelve `200` con JSON.
+- `https://www.alamops.com/contact` devuelve el challenge esperado de AWS WAF: `202` y
+  `x-amzn-waf-action: challenge` cuando no existe token.
+- Un `POST` vacío a `https://www.alamops.com/api/contact` también devuelve el challenge `202` y
+  no llega a la aplicación ni a EmailJS.
+- `www.alamops.com` resuelve al ALB
+  `alamops-web-prod-1023220253.eu-central-1.elb.amazonaws.com`.
+- `https://back.alamops.com/` devuelve `401` desde Gunicorn, respuesta coherente con un backend
+  protegido, y el DNS resuelve al ALB
+  `alamops-back-prod-1394236804.eu-central-1.elb.amazonaws.com`.
+- `https://alamops.com/` redirige con `301` a `https://www.alamops.com`, pero el apex todavía
+  resuelve a `3.33.251.168` y `15.197.225.128` y responde desde el redirector antiguo de
+  `eu-west-2` (`Server: ip-100-74-4-223.eu-west-2.compute.internal`). La URL final es correcta,
+  pero el apex no está entrando por el ALB/WAF nuevo y filtra un hostname interno. Corregir ese
+  registro/redirector es trabajo de infraestructura reservado al propietario.
 
 AWS factura las evaluaciones de Challenge además de las peticiones normales de WAF. Vigilar la
 métrica `ChallengeContactForm` y ajustar la inmunidad si el coste o la frecuencia lo requieren.
@@ -109,3 +139,5 @@ Los submódulos `modules/create_config`, `modules/eks_auth`, `modules/eks_bluepr
    `BlockedRequests` y falsos positivos durante los primeros días.
 6. Cuando haya evidencia suficiente, decidir si las reglas Common y SQLi pasan de `Count` a
    bloqueo; no hacerlo sin revisar antes las muestras.
+7. Corregir el apex `alamops.com` para que su redirección no dependa del redirector antiguo de
+   `eu-west-2` ni exponga el hostname interno. El agente no debe aplicar este cambio.
