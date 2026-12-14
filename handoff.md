@@ -125,6 +125,31 @@ En `k8s-aws`:
 Los submódulos `modules/create_config`, `modules/eks_auth`, `modules/eks_blueprints_addons` y
 `modules/iam_support` ya aparecían modificados antes de este trabajo; no se tocaron.
 
+## 5.1. Flujo de servicios
+
+El enlace común a `/contact` desde las cuatro disciplinas era un bug: prometía ampliar la
+información del servicio, pero saltaba directamente al formulario. La corrección añade rutas
+propias y mantiene contacto como acción final:
+
+- Estrategia multi-cloud: `/services/multi-cloud-strategy`.
+- Seguridad cloud: `/services/cloud-security`.
+- DevOps y automatización: `/services/devops-automation`.
+- FinOps: `/services/finops`.
+
+Las tarjetas de `/#services` y los enlaces del footer usan una única lista de slugs en
+`src/lib/services.ts`. Cada página ofrece contenido en inglés y español, navegación al resto de
+servicios, metadata canónica y un CTA final a `/contact`. Las cuatro rutas también se publican en
+el sitemap.
+
+Validación local del flujo:
+
+- Las cuatro rutas devuelven `200` y renderizan el título correspondiente.
+- La home contiene los cuatro destinos distintos, sin enlaces de detalle a `/contact`.
+- El cambio de idioma mantiene la misma ruta y muestra el contenido español.
+- El sitemap contiene las cuatro URLs canónicas.
+- El navegador automatizado no estuvo disponible en el entorno; la navegación se verificó con
+  HTML renderizado, respuestas HTTP, tests y build de producción.
+
 ## 6. Siguientes pasos
 
 1. Asegurar que `k8s-aws/waf_alamops.tf` queda versionado después del despliegue de Terraform.

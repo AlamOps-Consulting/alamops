@@ -2,6 +2,7 @@ import { FALLBACK_RAW, normalizeArticles } from "@/components/data/news-fallback
 import type { MetadataRoute } from "next";
 import type { RawArticle } from "@/components/data/news-fallback";
 import { publicApiSignal } from "@/lib/api-request";
+import { SERVICE_SLUGS, servicePath } from "@/lib/services";
 
 const SITE_URL = "https://www.alamops.com";
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -13,6 +14,11 @@ const staticPages: MetadataRoute.Sitemap = [
   { url: `${SITE_URL}/status`, changeFrequency: "hourly", priority: 0.7 },
   { url: `${SITE_URL}/privacy`, changeFrequency: "yearly", priority: 0.3 },
   { url: `${SITE_URL}/terms`, changeFrequency: "yearly", priority: 0.3 },
+  ...SERVICE_SLUGS.map((slug) => ({
+    url: `${SITE_URL}${servicePath(slug)}`,
+    changeFrequency: "monthly" as const,
+    priority: 0.8,
+  })),
 ];
 
 async function loadArticles(): Promise<RawArticle[]> {
