@@ -5,7 +5,6 @@ export interface ContactMessage {
   phone: string;
   message: string;
   website: string;
-  turnstileToken: string;
 }
 
 const limits = {
@@ -15,7 +14,6 @@ const limits = {
   phone: 50,
   message: 4000,
   website: 200,
-  turnstileToken: 2048,
 } as const;
 
 function readString(value: unknown, key: keyof ContactMessage): string | null {
@@ -34,11 +32,10 @@ export function parseContactMessage(value: unknown): ContactMessage | null {
     phone: readString(input.phone ?? "", "phone"),
     message: readString(input.message, "message"),
     website: readString(input.website ?? "", "website"),
-    turnstileToken: readString(input.turnstileToken, "turnstileToken"),
   };
 
   if (Object.values(result).some((field) => field === null)) return null;
-  if (!result.name || !result.email || !result.message || !result.turnstileToken) return null;
+  if (!result.name || !result.email || !result.message) return null;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(result.email)) return null;
   return result as ContactMessage;
 }
