@@ -24,8 +24,9 @@ No se ha añadido CloudFront ni se necesita para esta solución.
 
 ## 2. Estado al 14 de diciembre de 2026
 
-- Sitio: `alamops-maintenance`, rama `ross`, con el
-  [PR #58](https://github.com/AlamOps-Consulting/alamops/pull/58) abierto contra `master`.
+- Sitio: `alamops-maintenance`, rama `ross`. El cambio de WAF de aplicación se fusionó mediante
+  el [PR #58](https://github.com/AlamOps-Consulting/alamops/pull/58). La corrección del flujo de
+  servicios está en el [PR #59](https://github.com/AlamOps-Consulting/alamops/pull/59).
 - Terraform: `k8s-aws`, rama `master`.
 - Manifiestos: `kube_prod`, rama `master`; no fue necesario modificarlos.
 - El Ingress de `kube_prod/07-applications/alamops-web/ingress.yml` ya adjunta el Web ACL mediante
@@ -34,9 +35,9 @@ No se ha añadido CloudFront ni se necesita para esta solución.
   `alamops-back-prod`.
 - El cambio de WAF se aplicó en producción mediante un plan dirigido y revisado:
   `0 added, 1 changed, 0 destroyed`.
-- Las modificaciones de la aplicación están versionadas y subidas en el PR #58. El cambio de
-  `k8s-aws` debe quedar versionado en su propio repositorio para evitar que un apply posterior
-  revierta el estado.
+- Las modificaciones de protección de la aplicación están fusionadas desde el PR #58 y el flujo
+  de servicios está versionado en el PR #59. El cambio de `k8s-aws` debe quedar versionado en su
+  propio repositorio para evitar que un apply posterior revierta el estado.
 
 ## 3. Protección activa en AWS
 
@@ -153,8 +154,7 @@ Validación local del flujo:
 ## 6. Siguientes pasos
 
 1. Asegurar que `k8s-aws/waf_alamops.tf` queda versionado después del despliegue de Terraform.
-2. Revisar y fusionar el PR #58; después, esperar al workflow que publica la imagen y actualiza
-   `kube_prod`.
+2. El propietario debe revisar y fusionar el PR #59 y operar su despliegue por el flujo habitual.
 3. No crear secretos de Turnstile: ya no se usan. Si existen, eliminarlos después de confirmar el
    despliegue de la nueva imagen.
 4. Tras desplegar el sitio, abrir `/contact` en una sesión de navegador limpia y comprobar que el
