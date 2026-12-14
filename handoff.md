@@ -13,7 +13,8 @@ No se ha añadido CloudFront ni se necesita para esta solución.
 
 ## 2. Estado al 14 de diciembre de 2026
 
-- Sitio: `alamops-maintenance`, rama local `ross`, HEAD `a54c648`.
+- Sitio: `alamops-maintenance`, rama `ross`, con el
+  [PR #58](https://github.com/AlamOps-Consulting/alamops/pull/58) abierto contra `master`.
 - Terraform: `k8s-aws`, rama `master`.
 - Manifiestos: `kube_prod`, rama `master`; no fue necesario modificarlos.
 - El Ingress de `kube_prod/07-applications/alamops-web/ingress.yml` ya adjunta el Web ACL mediante
@@ -22,8 +23,9 @@ No se ha añadido CloudFront ni se necesita para esta solución.
   `alamops-back-prod`.
 - El cambio de WAF se aplicó en producción mediante un plan dirigido y revisado:
   `0 added, 1 changed, 0 destroyed`.
-- Las modificaciones de código de `alamops-maintenance` y `k8s-aws` siguen locales y sin commit.
-  Deben versionarse para evitar que el siguiente despliegue o apply revierta el estado.
+- Las modificaciones de la aplicación están versionadas y subidas en el PR #58. El cambio de
+  `k8s-aws` debe quedar versionado en su propio repositorio para evitar que un apply posterior
+  revierta el estado.
 
 ## 3. Protección activa en AWS
 
@@ -95,9 +97,9 @@ Los submódulos `modules/create_config`, `modules/eks_auth`, `modules/eks_bluepr
 
 ## 6. Siguientes pasos
 
-1. Revisar y versionar `k8s-aws/waf_alamops.tf` para que Terraform refleje el estado ya aplicado.
-2. Revisar y versionar los cambios de la rama `ross` de `alamops-maintenance`, fusionarlos por el
-   flujo habitual y esperar al workflow que publica la imagen y actualiza `kube_prod`.
+1. Asegurar que `k8s-aws/waf_alamops.tf` queda versionado después del despliegue de Terraform.
+2. Revisar y fusionar el PR #58; después, esperar al workflow que publica la imagen y actualiza
+   `kube_prod`.
 3. No crear secretos de Turnstile: ya no se usan. Si existen, eliminarlos después de confirmar el
    despliegue de la nueva imagen.
 4. Tras desplegar el sitio, abrir `/contact` en una sesión de navegador limpia y comprobar que el
