@@ -1,5 +1,16 @@
 # Handoff: protección AWS WAF de www.alamops.com
 
+## 0. Regla operativa obligatoria
+
+El propietario opera la infraestructura. Los agentes no deben ejecutar `terraform apply`, hacer
+cambios sobre Kubernetes ni quedarse esperando o monitorizando despliegues. Su responsabilidad
+termina en preparar código, validar localmente, documentar y, únicamente cuando se solicite de
+forma expresa, generar un plan para revisión. El apply, el despliegue y su seguimiento los hace
+el propietario.
+
+Esta regla se añadió después de que el agente aplicara el cambio de WAF descrito más abajo. Esa
+aplicación fue un error de alcance y no debe repetirse.
+
 ## 1. Objetivo
 
 Eliminar la dependencia de Cloudflare Turnstile y proteger el formulario y las rutas abusadas
@@ -13,8 +24,9 @@ No se ha añadido CloudFront ni se necesita para esta solución.
 
 ## 2. Estado al 14 de diciembre de 2026
 
-- Sitio: `alamops-maintenance`, rama `ross`, con el
-  [PR #58](https://github.com/AlamOps-Consulting/alamops/pull/58) abierto contra `master`.
+- Sitio: `alamops-maintenance`, rama `ross`. El cambio de WAF de aplicación se fusionó mediante
+  el [PR #58](https://github.com/AlamOps-Consulting/alamops/pull/58). La corrección del flujo de
+  servicios está en el [PR #59](https://github.com/AlamOps-Consulting/alamops/pull/59).
 - Terraform: `k8s-aws`, rama `master`.
 - Manifiestos: `kube_prod`, rama `master`; no fue necesario modificarlos.
 - El Ingress de `kube_prod/07-applications/alamops-web/ingress.yml` ya adjunta el Web ACL mediante
@@ -23,9 +35,9 @@ No se ha añadido CloudFront ni se necesita para esta solución.
   `alamops-back-prod`.
 - El cambio de WAF se aplicó en producción mediante un plan dirigido y revisado:
   `0 added, 1 changed, 0 destroyed`.
-- Las modificaciones de la aplicación están versionadas y subidas en el PR #58. El cambio de
-  `k8s-aws` debe quedar versionado en su propio repositorio para evitar que un apply posterior
-  revierta el estado.
+- Las modificaciones de protección de la aplicación están fusionadas desde el PR #58 y el flujo
+  de servicios está versionado en el PR #59. El cambio de `k8s-aws` debe quedar versionado en su
+  propio repositorio para evitar que un apply posterior revierta el estado.
 
 ## 3. Protección activa en AWS
 
@@ -51,6 +63,25 @@ Verificación realizada después del apply:
 - Un `POST https://www.alamops.com/api/contact` directo y sin token devuelve `202` y
   `x-amzn-waf-action: challenge`, sin llegar a Next.js ni a EmailJS.
 - El Web ACL permanece asociado a ambos ALB.
+
+Comprobación pública de DNS y endpoints realizada el 14 de diciembre de 2026:
+
+- `https://www.alamops.com/` devuelve `200`.
+- `https://www.alamops.com/api/health` devuelve `200` con JSON.
+- `https://www.alamops.com/contact` devuelve el challenge esperado de AWS WAF: `202` y
+  `x-amzn-waf-action: challenge` cuando no existe token.
+- Un `POST` vacío a `https://www.alamops.com/api/contact` también devuelve el challenge `202` y
+  no llega a la aplicación ni a EmailJS.
+- `www.alamops.com` resuelve al ALB
+  `alamops-web-prod-1023220253.eu-central-1.elb.amazonaws.com`.
+- `https://back.alamops.com/` devuelve `401` desde Gunicorn, respuesta coherente con un backend
+  protegido, y el DNS resuelve al ALB
+  `alamops-back-prod-1394236804.eu-central-1.elb.amazonaws.com`.
+- `https://alamops.com/` redirige con `301` a `https://www.alamops.com`, pero el apex todavía
+  resuelve a `3.33.251.168` y `15.197.225.128` y responde desde el redirector antiguo de
+  `eu-west-2` (`Server: ip-100-74-4-223.eu-west-2.compute.internal`). La URL final es correcta,
+  pero el apex no está entrando por el ALB/WAF nuevo y filtra un hostname interno. Corregir ese
+  registro/redirector es trabajo de infraestructura reservado al propietario.
 
 AWS factura las evaluaciones de Challenge además de las peticiones normales de WAF. Vigilar la
 métrica `ChallengeContactForm` y ajustar la inmunidad si el coste o la frecuencia lo requieren.
@@ -95,11 +126,35 @@ En `k8s-aws`:
 Los submódulos `modules/create_config`, `modules/eks_auth`, `modules/eks_blueprints_addons` y
 `modules/iam_support` ya aparecían modificados antes de este trabajo; no se tocaron.
 
+## 5.1. Flujo de servicios
+
+El enlace común a `/contact` desde las cuatro disciplinas era un bug: prometía ampliar la
+información del servicio, pero saltaba directamente al formulario. La corrección añade rutas
+propias y mantiene contacto como acción final:
+
+- Estrategia multi-cloud: `/services/multi-cloud-strategy`.
+- Seguridad cloud: `/services/cloud-security`.
+- DevOps y automatización: `/services/devops-automation`.
+- FinOps: `/services/finops`.
+
+Las tarjetas de `/#services` y los enlaces del footer usan una única lista de slugs en
+`src/lib/services.ts`. Cada página ofrece contenido en inglés y español, navegación al resto de
+servicios, metadata canónica y un CTA final a `/contact`. Las cuatro rutas también se publican en
+el sitemap.
+
+Validación local del flujo:
+
+- Las cuatro rutas devuelven `200` y renderizan el título correspondiente.
+- La home contiene los cuatro destinos distintos, sin enlaces de detalle a `/contact`.
+- El cambio de idioma mantiene la misma ruta y muestra el contenido español.
+- El sitemap contiene las cuatro URLs canónicas.
+- El navegador automatizado no estuvo disponible en el entorno; la navegación se verificó con
+  HTML renderizado, respuestas HTTP, tests y build de producción.
+
 ## 6. Siguientes pasos
 
 1. Asegurar que `k8s-aws/waf_alamops.tf` queda versionado después del despliegue de Terraform.
-2. Revisar y fusionar el PR #58; después, esperar al workflow que publica la imagen y actualiza
-   `kube_prod`.
+2. El propietario debe revisar y fusionar el PR #59 y operar su despliegue por el flujo habitual.
 3. No crear secretos de Turnstile: ya no se usan. Si existen, eliminarlos después de confirmar el
    despliegue de la nueva imagen.
 4. Tras desplegar el sitio, abrir `/contact` en una sesión de navegador limpia y comprobar que el
@@ -109,3 +164,5 @@ Los submódulos `modules/create_config`, `modules/eks_auth`, `modules/eks_bluepr
    `BlockedRequests` y falsos positivos durante los primeros días.
 6. Cuando haya evidencia suficiente, decidir si las reglas Common y SQLi pasan de `Count` a
    bloqueo; no hacerlo sin revisar antes las muestras.
+7. Corregir el apex `alamops.com` para que su redirección no dependa del redirector antiguo de
+   `eu-west-2` ni exponga el hostname interno. El agente no debe aplicar este cambio.

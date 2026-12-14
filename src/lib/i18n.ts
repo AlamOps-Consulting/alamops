@@ -299,7 +299,48 @@ export const dict = {
             "description": "Smart cost optimization across all cloud platforms through detailed analysis and cost saving strategies."
           }
         ],
-        "link": "Learn more"
+        "link": "View service details"
+      },
+      "servicePage": {
+        "eyebrow": "Services",
+        "back": "All services",
+        "focusTitle": "Where we help",
+        "approachTitle": "How we work",
+        "approach": "We start with the problem that is slowing your team down, work alongside your engineers and leave the decisions documented.",
+        "otherTitle": "Other services",
+        "ctaTitle": "Bring us your current cloud challenge.",
+        "ctaText": "We will help you define the right next step for your team and infrastructure.",
+        "ctaButton": "Talk to the team",
+        "items": [
+          {
+            "focus": [
+              "Cloud portfolio and workload placement across AWS, Azure and GCP",
+              "Migration priorities and provider dependency reduction",
+              "Governance and operating models shared across cloud environments"
+            ]
+          },
+          {
+            "focus": [
+              "Identity, access and guardrails across cloud accounts",
+              "Security posture and governance for multi-cloud environments",
+              "Controls integrated into infrastructure and delivery workflows"
+            ]
+          },
+          {
+            "focus": [
+              "CI/CD pipelines for repeatable builds, tests and deployments",
+              "Infrastructure as Code delivery and review workflows",
+              "Automation that reduces manual release work across providers"
+            ]
+          },
+          {
+            "focus": [
+              "Cloud cost visibility and allocation across teams and providers",
+              "Rightsizing and cost saving opportunities based on real usage",
+              "Cost governance integrated into day-to-day engineering decisions"
+            ]
+          }
+        ]
       },
       "iac": {
         "name": "IaC Design",
@@ -654,7 +695,48 @@ export const dict = {
             "description": "Optimización de costes en todas las plataformas cloud mediante análisis detallado y estrategias de ahorro."
           }
         ],
-        "link": "Saber más"
+        "link": "Ver detalles del servicio"
+      },
+      "servicePage": {
+        "eyebrow": "Servicios",
+        "back": "Todos los servicios",
+        "focusTitle": "Dónde ayudamos",
+        "approachTitle": "Cómo trabajamos",
+        "approach": "Empezamos por el problema que frena a tu equipo, trabajamos junto a tus ingenieros y dejamos las decisiones documentadas.",
+        "otherTitle": "Otros servicios",
+        "ctaTitle": "Cuéntanos tu reto cloud actual.",
+        "ctaText": "Te ayudaremos a definir el siguiente paso adecuado para tu equipo y tu infraestructura.",
+        "ctaButton": "Habla con el equipo",
+        "items": [
+          {
+            "focus": [
+              "Cartera cloud y ubicación de cargas entre AWS, Azure y GCP",
+              "Prioridades de migración y reducción de dependencia de proveedores",
+              "Gobernanza y modelos operativos compartidos entre entornos cloud"
+            ]
+          },
+          {
+            "focus": [
+              "Identidad, acceso y guardrails entre cuentas cloud",
+              "Postura de seguridad y gobernanza para entornos multi-cloud",
+              "Controles integrados en la infraestructura y los flujos de entrega"
+            ]
+          },
+          {
+            "focus": [
+              "Pipelines CI/CD para builds, pruebas y despliegues repetibles",
+              "Entrega de Infraestructura como Código y flujos de revisión",
+              "Automatización que reduce el trabajo manual de release entre proveedores"
+            ]
+          },
+          {
+            "focus": [
+              "Visibilidad y asignación del coste cloud entre equipos y proveedores",
+              "Rightsizing y oportunidades de ahorro basadas en el uso real",
+              "Gobernanza de costes integrada en las decisiones diarias de ingeniería"
+            ]
+          }
+        ]
       },
       "iac": {
         "name": "IaC Design",

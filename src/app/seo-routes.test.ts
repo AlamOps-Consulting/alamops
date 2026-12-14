@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import robots from "./robots";
 import sitemap from "./sitemap";
+import { SERVICE_SLUGS, servicePath } from "@/lib/services";
 
 const SITE_URL = "https://www.alamops.com";
 
@@ -16,5 +17,13 @@ describe("public SEO routes", () => {
     expect(entries.length).toBeGreaterThan(0);
     expect(entries.every((entry) => entry.url.startsWith(`${SITE_URL}/`) || entry.url === SITE_URL))
       .toBe(true);
+  });
+
+  it("publishes every service page", async () => {
+    const entries = await sitemap();
+    const urls = entries.map((entry) => entry.url);
+    for (const slug of SERVICE_SLUGS) {
+      expect(urls).toContain(`${SITE_URL}${servicePath(slug)}`);
+    }
   });
 });
