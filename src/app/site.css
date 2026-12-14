@@ -279,7 +279,7 @@ h1,h2,h3,h4{font-size:inherit;font-weight:inherit}
 .service-related a[aria-current="page"]{padding-left:12px;border-left:3px solid var(--accent);font-weight:700;color:var(--ink)}
 .service-cta{padding:clamp(64px,7vw,96px) 0;background:var(--accent);color:var(--on-accent)}
 .service-cta h2{max-width:18ch;margin:0;font:800 clamp(36px,5vw,68px)/1.02 var(--display);letter-spacing:-.04em;text-wrap:balance}
-.service-cta p{max-width:520px;margin:20px 0 28px;font-size:18px;color:color-mix(in srgb,var(--on-accent) 82%,transparent)}
+.service-cta p{max-width:520px;margin:20px 0 28px;font-size:18px;color:var(--on-accent)}
 .contact-page{padding:132px 0 88px}
 .contact-page .contact-heading{max-width:760px;text-align:center;margin:0 auto 56px}
 .contact-page h1{font:700 clamp(40px,5vw,64px)/1.05 var(--display);letter-spacing:-.03em;margin:0 0 20px}
