@@ -1,168 +1,93 @@
-# Handoff: protección AWS WAF de www.alamops.com
+# Handoff: seguridad y navegación de www.alamops.com
 
-## 0. Regla operativa obligatoria
+## 1-Objetivo
 
-El propietario opera la infraestructura. Los agentes no deben ejecutar `terraform apply`, hacer
-cambios sobre Kubernetes ni quedarse esperando o monitorizando despliegues. Su responsabilidad
-termina en preparar código, validar localmente, documentar y, únicamente cuando se solicite de
-forma expresa, generar un plan para revisión. El apply, el despliegue y su seguimiento los hace
-el propietario.
-
-Esta regla se añadió después de que el agente aplicara el cambio de WAF descrito más abajo. Esa
-aplicación fue un error de alcance y no debe repetirse.
-
-## 1. Objetivo
-
-Eliminar la dependencia de Cloudflare Turnstile y proteger el formulario y las rutas abusadas
-con la infraestructura que ya sirve producción:
+Mantener el sitio público protegido sin Cloudflare ni CloudFront, usando el AWS WAF regional
+asociado al ALB del Ingress de `kube_prod`, y asegurar que la navegación de servicios lleve a
+páginas reales antes de ofrecer el contacto.
 
 ```text
 Internet -> AWS WAF regional asociado al ALB -> Ingress de kube_prod -> Service -> pod Next.js
 ```
 
-No se ha añadido CloudFront ni se necesita para esta solución.
+Regla operativa obligatoria: el propietario aplica Terraform, modifica Kubernetes, despliega y
+monitoriza. Los agentes solo preparan código, validan y documentan; no deben ejecutar
+`terraform apply`, cambiar Kubernetes ni esperar despliegues.
 
-## 2. Estado al 14 de diciembre de 2026
+## 2-Donde te quedastes
 
-- Sitio: `alamops-maintenance`, rama `ross`. El cambio de WAF de aplicación se fusionó mediante
-  el [PR #58](https://github.com/AlamOps-Consulting/alamops/pull/58). La corrección del flujo de
-  servicios está en el [PR #59](https://github.com/AlamOps-Consulting/alamops/pull/59).
-- Terraform: `k8s-aws`, rama `master`.
-- Manifiestos: `kube_prod`, rama `master`; no fue necesario modificarlos.
-- El Ingress de `kube_prod/07-applications/alamops-web/ingress.yml` ya adjunta el Web ACL mediante
-  `alb.ingress.kubernetes.io/wafv2-acl-arn`.
-- AWS confirma que `alamops-web-prod` está asociado a los ALB `alamops-web-prod` y
-  `alamops-back-prod`.
-- El cambio de WAF se aplicó en producción mediante un plan dirigido y revisado:
-  `0 added, 1 changed, 0 destroyed`.
-- Las modificaciones de protección de la aplicación están fusionadas desde el PR #58 y el flujo
-  de servicios está versionado en el PR #59. El cambio de `k8s-aws` debe quedar versionado en su
-  propio repositorio para evitar que un apply posterior revierta el estado.
+- Repositorio: `alamops-maintenance`.
+- Rama local: `ross`, limpia y sincronizada con `origin/ross`.
+- HEAD: `c92b17a` (`fix: meet service CTA contrast`).
+- El [PR #58](https://github.com/AlamOps-Consulting/alamops/pull/58), que retiró Turnstile y
+  adaptó la aplicación al challenge de AWS WAF, está fusionado.
+- El [PR #59](https://github.com/AlamOps-Consulting/alamops/pull/59), que corrigió las rutas de
+  servicios, está fusionado desde el 14 de diciembre de 2026.
+- No se verificó ni se operó el despliegue posterior a esos merges; corresponde al propietario.
+- Última validación local: ESLint, TypeScript, 45 tests y build de producción correctos.
 
-## 3. Protección activa en AWS
+## 3-Archivos en uso
 
-`k8s-aws/waf_alamops.tf` ahora contiene:
+- `src/components/site/disciplines.tsx`: enlaces de las cuatro disciplinas en `/#services`.
+- `src/components/site/service-detail.tsx`: contenido y navegación interna de cada servicio.
+- `src/app/services/[slug]/page.tsx`: rutas estáticas, metadata y control de slugs.
+- `src/lib/services.ts`: fuente única de slugs y paths de servicios.
+- `src/lib/services.test.ts`: paridad y validez de las rutas.
+- `src/components/footer.tsx`: enlaces del footer a cada servicio.
+- `src/lib/i18n.ts`: contenido inglés y español del sitio y de los servicios.
+- `src/app/sitemap.ts` y `src/app/seo-routes.test.ts`: publicación SEO de las cuatro rutas.
+- `src/app/api/contact/route.ts`: validación, honeypot, rate limit local y envío a EmailJS.
+- `src/components/contact-section.tsx`: formulario sin Turnstile y validación del JSON de éxito.
+- `next.config.ts`: CSP y cabeceras de seguridad sin dependencias de Cloudflare.
+- `docs/security/aws-edge-protection.md`: arquitectura ALB/WAF y procedimiento operativo.
+- Fuera de este repositorio: `k8s-aws/waf_alamops.tf` define el Web ACL y
+  `kube_prod/07-applications/alamops-web/ingress.yml` lo asocia al ALB.
 
-- `ChallengeContactForm`: challenge silencioso de AWS WAF para `/contact` y `/api/contact`, solo
-  cuando el host es `www.alamops.com`. La inmunidad del token dura una hora.
-- `RateLimitSensitiveEndpoints`: 10 peticiones por IP cada 10 minutos para `/api/contact` y
-  `/api/admin/auth/login`; antes eran 30 cada 5 minutos.
-- `GlobalRateLimit`: 2000 peticiones por IP cada 5 minutos.
-- Bloqueo temprano de `/casinoet*` y `/virtuals*`, host inválido, IPs con mala reputación e
-  inputs maliciosos conocidos.
-- Reglas Common y SQLi todavía en `Count`, logs en CloudWatch durante 30 días y redacción de
-  cookies y `Authorization`.
+## 4-Qué cambió
 
-El mismo ACL protege frontend y backend. Por eso el challenge del formulario incluye el host
-exacto `www.alamops.com` y no afecta a `back.alamops.com`.
-
-Verificación realizada después del apply:
-
-- `GET https://www.alamops.com/contact` sin token devuelve `202` y
-  `x-amzn-waf-action: challenge`, con el interstitial HTML de AWS.
-- Un `POST https://www.alamops.com/api/contact` directo y sin token devuelve `202` y
-  `x-amzn-waf-action: challenge`, sin llegar a Next.js ni a EmailJS.
-- El Web ACL permanece asociado a ambos ALB.
-
-Comprobación pública de DNS y endpoints realizada el 14 de diciembre de 2026:
-
-- `https://www.alamops.com/` devuelve `200`.
-- `https://www.alamops.com/api/health` devuelve `200` con JSON.
-- `https://www.alamops.com/contact` devuelve el challenge esperado de AWS WAF: `202` y
-  `x-amzn-waf-action: challenge` cuando no existe token.
-- Un `POST` vacío a `https://www.alamops.com/api/contact` también devuelve el challenge `202` y
-  no llega a la aplicación ni a EmailJS.
-- `www.alamops.com` resuelve al ALB
-  `alamops-web-prod-1023220253.eu-central-1.elb.amazonaws.com`.
-- `https://back.alamops.com/` devuelve `401` desde Gunicorn, respuesta coherente con un backend
-  protegido, y el DNS resuelve al ALB
-  `alamops-back-prod-1394236804.eu-central-1.elb.amazonaws.com`.
-- `https://alamops.com/` redirige con `301` a `https://www.alamops.com`, pero el apex todavía
-  resuelve a `3.33.251.168` y `15.197.225.128` y responde desde el redirector antiguo de
-  `eu-west-2` (`Server: ip-100-74-4-223.eu-west-2.compute.internal`). La URL final es correcta,
-  pero el apex no está entrando por el ALB/WAF nuevo y filtra un hostname interno. Corregir ese
-  registro/redirector es trabajo de infraestructura reservado al propietario.
-
-AWS factura las evaluaciones de Challenge además de las peticiones normales de WAF. Vigilar la
-métrica `ChallengeContactForm` y ajustar la inmunidad si el coste o la frecuencia lo requieren.
-
-## 4. Cambios del sitio pendientes de desplegar
-
-La rama `ross` ya elimina Turnstile de extremo a extremo:
-
-- Eliminado `src/components/turnstile-field.tsx`.
-- El formulario ya no pide ni envía `turnstileToken`.
-- `/api/contact` ya no llama a `challenges.cloudflare.com`.
-- Eliminadas las variables `NEXT_PUBLIC_TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY` de
-  `.env.example`, Dockerfile, workflow y README.
-- La CSP ya no permite scripts, frames o conexiones de Cloudflare.
-- El cliente solo muestra éxito si `/api/contact` devuelve JSON con `{"ok": true}`. Esto evita
-  tratar el `202` de un challenge de AWS como si EmailJS hubiera aceptado el mensaje.
-- Se mantienen validación de servidor, límite de 16 KiB, rechazo cross-site, honeypot y rate
+- Se eliminó Cloudflare Turnstile del componente, API, CSP, Dockerfile, workflow, variables y
+  documentación.
+- El cliente solo considera enviado un mensaje cuando `/api/contact` devuelve
+  `{"ok": true}`; un `202` de AWS WAF ya no puede mostrarse como éxito falso.
+- Se mantuvieron validación de servidor, límite de 16 KiB, rechazo cross-site, honeypot y rate
   limit local como defensa en profundidad.
+- AWS WAF protege `/contact` y `/api/contact` con `ChallengeContactForm` y limita los endpoints
+  sensibles a 10 peticiones por IP cada 10 minutos.
+- El enlace común y erróneo a `/contact` se sustituyó por cuatro páginas reales:
+  - `/services/multi-cloud-strategy`.
+  - `/services/cloud-security`.
+  - `/services/devops-automation`.
+  - `/services/finops`.
+- Home, footer, páginas y sitemap comparten `src/lib/services.ts`, evitando destinos divergentes.
+- Las páginas tienen contenido EN/ES, metadata canónica, navegación entre servicios y contacto
+  únicamente como CTA final.
+- Se ajustó el contraste del CTA a WCAG AA y se actualizó este handoff.
 
-La arquitectura y el procedimiento operativo están documentados en
-`docs/security/aws-edge-protection.md`.
+## 5-Qué falló y por qué
 
-## 5. Validaciones completadas
+- El diseño inicial pedía Cloudflare Turnstile aunque producción no usa Cloudflare. La protección
+  correcta está en AWS WAF regional, asociado directamente al ALB de Kubernetes.
+- El agente ejecutó un `terraform apply` dirigido sin reservar esa operación al propietario. Fue
+  un error de alcance; la prohibición quedó documentada y no debe repetirse.
+- Los cuatro enlaces “Ver detalles del servicio” tenían `href="/contact"`. Además, las páginas de
+  servicio no existían, por lo que el flujo no podía llevar a información específica.
+- El navegador automatizado no estuvo disponible durante la verificación. Las rutas se comprobaron
+  con HTML renderizado, respuestas HTTP, tests y build de producción.
+- `alamops.com` redirigía correctamente a `www`, pero la última comprobación mostró que el apex
+  seguía usando un redirector antiguo de `eu-west-2` y exponía un hostname interno. No se modificó
+  porque es trabajo de infraestructura del propietario.
 
-En `alamops-maintenance`:
+## 6-Siguente paso
 
-- ESLint: correcto.
-- TypeScript (`tsc --noEmit`): correcto.
-- Vitest: 10 archivos, 40 tests correctos.
-- Build de producción Next.js 15 con Turbopack: correcto.
-- `git diff --check`: correcto.
-- No se enviaron formularios ni correos reales.
-
-En `k8s-aws`:
-
-- `terraform fmt -check waf_alamops.tf`: correcto.
-- `terraform validate`: correcto, con una advertencia preexistente por `data.aws_region.current.name`
-  deprecado dentro del módulo descargado `eks_blueprints_addons`.
-- Plan dirigido al Web ACL: actualización en sitio, sin altas ni destrucciones.
-- Apply: correcto.
-
-Los submódulos `modules/create_config`, `modules/eks_auth`, `modules/eks_blueprints_addons` y
-`modules/iam_support` ya aparecían modificados antes de este trabajo; no se tocaron.
-
-## 5.1. Flujo de servicios
-
-El enlace común a `/contact` desde las cuatro disciplinas era un bug: prometía ampliar la
-información del servicio, pero saltaba directamente al formulario. La corrección añade rutas
-propias y mantiene contacto como acción final:
-
-- Estrategia multi-cloud: `/services/multi-cloud-strategy`.
-- Seguridad cloud: `/services/cloud-security`.
-- DevOps y automatización: `/services/devops-automation`.
-- FinOps: `/services/finops`.
-
-Las tarjetas de `/#services` y los enlaces del footer usan una única lista de slugs en
-`src/lib/services.ts`. Cada página ofrece contenido en inglés y español, navegación al resto de
-servicios, metadata canónica y un CTA final a `/contact`. Las cuatro rutas también se publican en
-el sitemap.
-
-Validación local del flujo:
-
-- Las cuatro rutas devuelven `200` y renderizan el título correspondiente.
-- La home contiene los cuatro destinos distintos, sin enlaces de detalle a `/contact`.
-- El cambio de idioma mantiene la misma ruta y muestra el contenido español.
-- El sitemap contiene las cuatro URLs canónicas.
-- El navegador automatizado no estuvo disponible en el entorno; la navegación se verificó con
-  HTML renderizado, respuestas HTTP, tests y build de producción.
-
-## 6. Siguientes pasos
-
-1. Asegurar que `k8s-aws/waf_alamops.tf` queda versionado después del despliegue de Terraform.
-2. El propietario debe revisar y fusionar el PR #59 y operar su despliegue por el flujo habitual.
-3. No crear secretos de Turnstile: ya no se usan. Si existen, eliminarlos después de confirmar el
-   despliegue de la nueva imagen.
-4. Tras desplegar el sitio, abrir `/contact` en una sesión de navegador limpia y comprobar que el
-   challenge silencioso termina y el formulario queda habilitado. No hacer un envío real durante
-   una prueba automática.
-5. Vigilar en CloudWatch `ChallengeContactForm`, `RateLimitSensitiveEndpoints`,
-   `BlockedRequests` y falsos positivos durante los primeros días.
-6. Cuando haya evidencia suficiente, decidir si las reglas Common y SQLi pasan de `Count` a
-   bloqueo; no hacerlo sin revisar antes las muestras.
-7. Corregir el apex `alamops.com` para que su redirección no dependa del redirector antiguo de
-   `eu-west-2` ni exponga el hostname interno. El agente no debe aplicar este cambio.
+1. El propietario debe confirmar que los merges #58 y #59 están desplegados en producción.
+2. Comprobar manualmente en producción `/#services` y las cuatro rutas `/services/*`, tanto en
+   inglés como en español.
+3. Confirmar que `/contact` completa el challenge silencioso y habilita el formulario, sin hacer
+   envíos automáticos reales.
+4. Eliminar secretos de Turnstile si todavía existen, porque la aplicación ya no los usa.
+5. Revisar en CloudWatch `ChallengeContactForm`, `RateLimitSensitiveEndpoints`, bloqueos y falsos
+   positivos; el agente no debe quedarse monitorizando.
+6. Corregir el DNS/redirector del apex `alamops.com` para que no dependa de `eu-west-2` ni exponga
+   el hostname interno.
+7. Mantener Common y SQLi en `Count` hasta que el propietario revise muestras suficientes y decida
+   si deben pasar a bloqueo.
