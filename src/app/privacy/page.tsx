@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { ArrowLeft, Mail, Shield } from "lucide-react";
 import { LegalPage, LegalSection } from "@/components/legal-layout";
+import type { Metadata } from "next";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
     "AlamOps privacy policy — how we collect, process and protect personal data under GDPR and applicable regulations.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPolicyPage() {

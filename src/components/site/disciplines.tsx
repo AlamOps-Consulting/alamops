@@ -6,6 +6,7 @@ import { useLocale } from "../locale-provider";
 import { LogoMask } from "./logo-mask";
 import { createPin } from "./pin";
 import { mountShape } from "./shape-canvas";
+import { SERVICE_SLUGS, servicePath } from "@/lib/services";
 
 const technologies = ["aws", "azure", "gcp", "tf", "gh", "gl"] as const;
 export function Disciplines() {
@@ -48,7 +49,7 @@ export function Disciplines() {
     <h2 className="h2">{t.site.disciplines.title} <em>{t.site.disciplines.accent}</em></h2>
     <div className="disc-grid"><div className="discs">{t.site.disciplines.items.map((item, index) => <div className={`disc${index === active ? " on" : ""}`} key={index}>
       <h3><button type="button" aria-expanded={index === active} aria-controls={`disc-${index}`} onClick={() => select(index)}>{item.title}<i aria-hidden="true" /></button></h3>
-      <div className="disc-body" id={`disc-${index}`}><div><p>{item.description}</p><Link href="/contact">{t.site.disciplines.link} <span className="ar" aria-hidden="true">→</span></Link></div></div>
+      <div className="disc-body" id={`disc-${index}`}><div><p>{item.description}</p><Link href={servicePath(SERVICE_SLUGS[index])}>{t.site.disciplines.link} <span className="ar" aria-hidden="true">→</span></Link></div></div>
     </div>)}</div><div className="shape-box"><canvas ref={canvas} aria-hidden="true" /></div></div>
     <div className="stack" aria-label={t.site.a11y.technologies}>{technologies.map(name => <span className="tech" key={name}><LogoMask name={name} />{t.site.technologies[name]}</span>)}</div>
   </div></div></div></section>;

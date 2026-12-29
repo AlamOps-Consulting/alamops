@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { SPANISH_COUNTRIES } from "@/lib/i18n";
+import { isKnownSearchSpamPath } from "@/lib/request-security";
 
 function detectLocale(req: NextRequest): "en" | "es" {
   // 1) Vercel/Next edge geolocation
@@ -26,7 +27,18 @@ function detectLocale(req: NextRequest): "en" | "es" {
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Admin protection — unchanged
+  if (isKnownSearchSpamPath(pathname)) {
+    return new NextResponse("Gone", {
+      status: 410,
+      headers: {
+        "Cache-Control": "public, max-age=86400, s-maxage=604800",
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Robots-Tag": "noindex, nofollow, nosnippet",
+      },
+    });
+  }
+
+  // Admin protection — presence is checked here; the API validates the token.
   if (pathname.startsWith("/admin") && pathname !== "/admin/login") {
     const token = request.cookies.get("admin_token")?.value;
     if (!token) {
@@ -51,7 +63,10 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // apply to everything except _next static/image, api and files with an extension
-    "/((?!_next/static|_next/image|favicon\\.ico|.*\\.[a-zA-Z0-9]+$).*)",
+    // Spam paths must still match when the final segment resembles a file extension.
+    "/casinoet/:path*",
+    "/virtuals/:path*",
+    // Apply to pages, excluding static assets and API routes.
+    "/((?!_next/static|_next/image|api(?:/|$)|favicon\\.ico|.*\\.[a-zA-Z0-9]+$).*)",
   ],
 };

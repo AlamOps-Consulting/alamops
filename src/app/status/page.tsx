@@ -11,10 +11,17 @@ import {
   type UptimeDay,
 } from "@/lib/status-api";
 import { dict, type Dict, type Locale } from "@/lib/i18n";
+import type { Metadata } from "next";
 
 type StatusDict = Dict["status"];
 
 export const revalidate = 60;
+
+export const metadata: Metadata = {
+  title: "Service status",
+  description: "Current availability and incident history for AlamOps services.",
+  alternates: { canonical: "/status" },
+};
 
 function tpl(s: string, vars: Record<string, string | number>): string {
   return s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));

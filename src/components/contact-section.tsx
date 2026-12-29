@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import emailjs from "emailjs-com";
 import { Mail, Phone, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { useLocale } from "./locale-provider";
@@ -24,14 +23,7 @@ export function ContactSection() {
     message: "",
   });
   const [sending, setSending] = useState(false);
-
-  const SERVICE_ID =
-    process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || "service_c0gabxh";
-  const TEMPLATE_ID =
-    process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || "template_xebilip";
-  const USER_ID =
-    process.env.NEXT_PUBLIC_EMAILJS_USER_ID || "iEVrBKwqOvCLICTdh";
-
+  const [website, setWebsite] = useState("");
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
@@ -43,26 +35,24 @@ export function ContactSection() {
     e.preventDefault();
     setSending(true);
     try {
-      await emailjs.send(
-        SERVICE_ID,
-        TEMPLATE_ID,
-        {
-          to_name: "AlamOps",
-          from_name: form.name,
-          from_email: form.email,
-          company: form.company,
-          phone: form.phone,
-          message: form.message,
-        },
-        USER_ID
-      );
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, website }),
+      });
+      if (response.status === 429) throw new Error("rate_limit");
+      if (!response.ok) throw new Error("delivery_failed");
+      const result = (await response.json()) as { ok?: boolean };
+      if (result.ok !== true) throw new Error("delivery_failed");
       toast.success(t.contact.toast.success, {
         description: t.contact.toast.successDesc,
       });
       setForm({ name: "", email: "", company: "", phone: "", message: "" });
+      setWebsite("");
     } catch (err) {
-      console.error("EmailJS error:", err);
-      toast.error(t.contact.toast.fail);
+      toast.error(err instanceof Error && err.message === "rate_limit"
+        ? t.contact.protection.rateLimit
+        : t.contact.toast.fail);
     } finally {
       setSending(false);
     }
@@ -95,6 +85,11 @@ export function ContactSection() {
               <label htmlFor="message">{t.contact.fields.message}</label>
               <textarea id="message" name="message" placeholder={t.contact.fields.messagePh}
                 rows={5} required value={form.message} onChange={handleChange} />
+            </div>
+            <div className="contact-honeypot" aria-hidden="true">
+              <label htmlFor="website">Website</label>
+              <input id="website" name="website" tabIndex={-1} autoComplete="off"
+                value={website} onChange={(event) => setWebsite(event.target.value)} />
             </div>
             <button type="submit" disabled={sending} className="btn btn-night">
               {sending ? t.contact.sending : t.contact.send}

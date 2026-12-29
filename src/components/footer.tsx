@@ -3,6 +3,7 @@
 import { Facebook, Instagram, Linkedin } from "lucide-react";
 import Link from "next/link";
 import { useLocale } from "./locale-provider";
+import { SERVICE_SLUGS, servicePath } from "@/lib/services";
 
 export function Footer() {
   const { t } = useLocale();
@@ -20,7 +21,7 @@ export function Footer() {
         <p className="wordmark" aria-hidden="true">{t.chat.bot}</p>
         <div className="foot-grid">
           <p>{footer.tagline}</p>
-          <FooterCol title={footer.services} links={disciplines.items.map((item) => ({ label: item.title, href: "/#services" }))} />
+          <FooterCol title={footer.services} links={disciplines.items.map((item, index) => ({ label: item.title, href: servicePath(SERVICE_SLUGS[index]) }))} />
           <FooterCol title={footer.company} links={[
             { label: nav.cases, href: "/#cases" },
             { label: nav.about, href: "/#about" },

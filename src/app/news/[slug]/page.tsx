@@ -5,9 +5,46 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { NewsItem } from "@/types/news.type";
+import { sanitizeArticleHtml } from "@/lib/sanitize-article-html";
+import { publicApiSignal } from "@/lib/api-request";
+import type { Metadata } from "next";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const article = await loadArticle(slug);
+
+  if (!article) {
+    return {
+      title: "Article not found",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const path = `/news/${encodeURIComponent(article.slug)}`;
+  return {
+    title: article.title,
+    description: article.excerpt,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "article",
+      url: path,
+      title: article.title,
+      description: article.excerpt,
+      publishedTime: article.date,
+      authors: article.author ? [article.author] : undefined,
+      images: article.image ? [{ url: article.image, alt: article.title }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: article.title,
+      description: article.excerpt,
+      images: article.image ? [article.image] : undefined,
+    },
+  };
 }
 
 export default async function NewsDetailPage({ params }: PageProps) {
@@ -32,7 +69,7 @@ async function loadArticle(slug: string): Promise<NewsItem | null> {
   try {
     const res = await fetch(
       `${API_URL}/news/slug/${encodeURIComponent(slug)}`,
-      { next: { revalidate: 60 } }
+      { next: { revalidate: 60 }, signal: publicApiSignal() }
     );
     if (!res.ok) return fallback();
     const payload = await res.json();
@@ -131,7 +168,7 @@ function renderArticle(article: NewsItem, formatted: string) {
         {/* Body */}
         <div
           className="news-prose mt-16 max-w-3xl mx-auto"
-          dangerouslySetInnerHTML={{ __html: article.content }}
+          dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(article.content) }}
         />
 
         {/* Footer CTA */}

@@ -1,18 +1,7 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
-
-function getToken(): string {
-  if (typeof document === "undefined") return "";
-  const match = document.cookie.match(/(?:^|;\s*)admin_token=([^;]*)/);
-  return match ? decodeURIComponent(match[1]) : "";
-}
+const API_URL = "/api/admin";
 
 async function apiFetch(path: string, options: RequestInit = {}): Promise<Response> {
-  const token = getToken();
-  const headers: HeadersInit = {
-    ...(options.headers ?? {}),
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-  return fetch(`${API_URL}${path}`, { ...options, headers });
+  return fetch(`${API_URL}${path}`, { ...options, credentials: "same-origin" });
 }
 
 // ── Auth ────────────────────────────────────────────────────────────────────
@@ -27,7 +16,14 @@ export async function login(username: string, password: string) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.error ?? "Login failed");
   }
-  return res.json() as Promise<{ token: string; username: string }>;
+  return res.json() as Promise<{ username: string }>;
+}
+
+export async function logout() {
+  await fetch(`${API_URL}/auth/logout`, {
+    method: "POST",
+    credentials: "same-origin",
+  });
 }
 
 // ── News ────────────────────────────────────────────────────────────────────
@@ -45,10 +41,8 @@ export async function getNewsById(id: string) {
 }
 
 export async function createNews(formData: FormData) {
-  const token = getToken();
-  const res = await fetch(`${API_URL}/news`, {
+  const res = await apiFetch("/news", {
     method: "POST",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: formData,
   });
   if (!res.ok) {
@@ -59,10 +53,8 @@ export async function createNews(formData: FormData) {
 }
 
 export async function updateNews(id: string, formData: FormData) {
-  const token = getToken();
-  const res = await fetch(`${API_URL}/news/${id}`, {
+  const res = await apiFetch(`/news/${id}`, {
     method: "PATCH",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: formData,
   });
   if (!res.ok) {
